@@ -1,8 +1,8 @@
 ﻿{
-	"name": "MyFirstMod",
+	"name": "TimeIsMoney",
 	"version_number": "1.0.0",
 	"website_url": "",
-	"description": "My first Mod",
+	"description": "Allows the player to purchase with insufficient money, adding time to the clock proportional to the debt. Also my first mod!",
 	"dependencies": [
 		"bbepis-BepInExPack-5.4.2108",
 		"RiskofThunder-HookGenPatcher-1.2.3",
