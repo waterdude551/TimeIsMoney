@@ -1,9 +1,5 @@
-# Example Plugin
+# TimeIsMoney
 
-This repository contains a sample mod for Risk of Rain 2.
+A Risk of Rain 2 mod that allows the player to purchase with insufficient money, adding time to the clock proportional to the debt.
 
-You can clone this repository, open the visual studio solution file and compile it immediately.
-
-This repository is meant to represent best practices for starting a simple mod.
-
-Once your mod get compiled, you can utilize the Thunderstore folder for later uploading it to https://thunderstore.io/c/riskofrain2/
+Created with the example mod template from the RoR2 Modding community.
