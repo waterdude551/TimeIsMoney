@@ -55,8 +55,8 @@ namespace TimeIsMoney
 
         private void Awake()
         {
-            moneyPerMinute = Config.Bind("Scaling", "Base Money per Minute", 30u, "How much money one minute on the timer is worth. Default is 30, higher values are stronger for the player.");
-            moneyPerSecond = moneyPerMinute.Value / 60f;
+            moneyPerMinute = Config.Bind("Scaling", "Base Money per Minute", 60u, "How much money one minute on the timer is worth. Default is 60, meaning spending $1 adds 1 second to the timer.");
+            moneyPerSecond = 60f / moneyPerMinute.Value;
             usingTimeToBuy = false;
         }
 
@@ -67,6 +67,7 @@ namespace TimeIsMoney
             On.RoR2.PurchaseInteraction.UpdateHologramContent += OnPurchaseInteractionUpdateHologramContent;
             On.RoR2.CostTypeDef.BuildCostStringStyled += OnCostTypeDefBuildCostStringStyled;
             On.RoR2.Run.BeginStage += OnRunBeginStage;
+            On.RoR2.UI.PingIndicator.RebuildPing += OnPingIndicatorRebuildPing;
         }
 
         private void OnDisable()
@@ -76,8 +77,9 @@ namespace TimeIsMoney
             On.RoR2.PurchaseInteraction.UpdateHologramContent -= OnPurchaseInteractionUpdateHologramContent;
             On.RoR2.CostTypeDef.BuildCostStringStyled -= OnCostTypeDefBuildCostStringStyled;
             On.RoR2.Run.BeginStage -= OnRunBeginStage;
-        }
+            On.RoR2.UI.PingIndicator.RebuildPing -= OnPingIndicatorRebuildPing;
 
+        }
 
         private void OnPurchaseInteractionOnInteractionBegin(On.RoR2.PurchaseInteraction.orig_OnInteractionBegin orig, RoR2.PurchaseInteraction self, Interactor activator)
         {
@@ -103,6 +105,7 @@ namespace TimeIsMoney
 
         private bool OnCanBeAffordedByInteractor(On.RoR2.PurchaseInteraction.orig_CanBeAffordedByInteractor orig, RoR2.PurchaseInteraction self, Interactor activator)
         {
+            // self.UpdateHologramContent()
             if (self.costType == CostTypeIndex.Money && !orig(self, activator) && !self.isShrine)
             {
                 UpdateUsingTimeToBuy(self.viewerBody, self.cost);
@@ -122,8 +125,14 @@ namespace TimeIsMoney
                 UpdateUsingTimeToBuy(self.viewerBody, self.cost);
             }
             orig(self, hologramContentObject, viewer);
-        }
 
+            if (usingTimeToBuy && self.viewerBody && hologramContentObject.TryGetComponent<CostHologramContent>(out var component))
+            {
+                component.displayValue = System.Convert.ToInt32(self.viewerBody.master.money);
+            }
+        }
+        
+        // runs on fixed update when hologram's displayvalue changes
         // hook for method that mutates stringbuilder into the cost
         private void OnCostTypeDefBuildCostStringStyled(On.RoR2.CostTypeDef.orig_BuildCostStringStyled orig, CostTypeDef self, int cost, StringBuilder stringBuilder, bool forWorldDisplay, bool includeColor = true)
         {
@@ -144,6 +153,15 @@ namespace TimeIsMoney
             stageDifficultyCoefficient = Run.instance.difficultyCoefficient;
         }
 
+        private void OnPingIndicatorRebuildPing(On.RoR2.UI.PingIndicator.orig_RebuildPing orig, RoR2.UI.PingIndicator self)
+        {
+            orig(self);
+            if (self.pingTargetPurchaseInteraction != null && self.pingOwner.TryGetComponent<CharacterMaster>(out CharacterMaster master))
+            {
+                UpdateUsingTimeToBuy(master, self.pingTargetPurchaseInteraction.cost);
+            }
+        }
+
         private int NormalizeMoneyWithDifficulty(uint scaledCost, float difficultyCoefficient)
         {
             // difficulty scaled money = ((float)baseCost * Mathf.Pow(difficultyCoefficient, 1.25f)); dc^1.25 * bc
@@ -156,6 +174,18 @@ namespace TimeIsMoney
             if (System.Convert.ToInt32(body.master.money) < cost)
             {
                 moneyPaidAsTime = NormalizeMoneyWithDifficulty((System.Convert.ToUInt32(cost) - body.master.money), stageDifficultyCoefficient);
+                usingTimeToBuy = true;
+            } else
+            {
+                moneyPaidAsTime = 0;
+                usingTimeToBuy = false;
+            }
+        }
+        private void UpdateUsingTimeToBuy(CharacterMaster master, int cost)
+        {
+            if (System.Convert.ToInt32(master.money) < cost)
+            {
+                moneyPaidAsTime = NormalizeMoneyWithDifficulty((System.Convert.ToUInt32(cost) - master.money), stageDifficultyCoefficient);
                 usingTimeToBuy = true;
             } else
             {
