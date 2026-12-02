@@ -100,13 +100,14 @@ namespace TimeIsMoney
                 component.money = 0;
                 moneyPaidAsTime = NormalizeMoneyWithDifficulty((uint) moneyPaidAsTime, stageDifficultyCoefficient);
                 Run.instance.SetRunStopwatch(Run.instance.GetRunStopwatch() + moneyPaidAsTime * moneyPerSecond);
+                usingTimeToBuy = false;
             }
         }
 
         private bool OnCanBeAffordedByInteractor(On.RoR2.PurchaseInteraction.orig_CanBeAffordedByInteractor orig, RoR2.PurchaseInteraction self, Interactor activator)
         {
             // self.UpdateHologramContent()
-            if (self.costType == CostTypeIndex.Money && !orig(self, activator) && !self.isShrine)
+            if (self.costType == CostTypeIndex.Money && !orig(self, activator))
             {
                 UpdateUsingTimeToBuy(self.viewerBody, self.cost);
                 return true; // can always afford to exchange time for money
@@ -171,6 +172,7 @@ namespace TimeIsMoney
 
         private void UpdateUsingTimeToBuy(CharacterBody body, int cost)
         {
+            if (body == null) return;
             if (System.Convert.ToInt32(body.master.money) < cost)
             {
                 moneyPaidAsTime = NormalizeMoneyWithDifficulty((System.Convert.ToUInt32(cost) - body.master.money), stageDifficultyCoefficient);
@@ -183,6 +185,7 @@ namespace TimeIsMoney
         }
         private void UpdateUsingTimeToBuy(CharacterMaster master, int cost)
         {
+            if (master == null) return;
             if (System.Convert.ToInt32(master.money) < cost)
             {
                 moneyPaidAsTime = NormalizeMoneyWithDifficulty((System.Convert.ToUInt32(cost) - master.money), stageDifficultyCoefficient);
