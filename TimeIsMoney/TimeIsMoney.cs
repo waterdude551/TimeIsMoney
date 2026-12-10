@@ -55,7 +55,7 @@ namespace TimeIsMoney
 
         private void Awake()
         {
-            moneyPerMinute = Config.Bind("Scaling", "Base Money per Minute", 60u, "How much money one minute on the timer is worth. Default is 60, meaning spending $1 adds 1 second to the timer.");
+            moneyPerMinute = Config.Bind("Scaling", "Base Money per Minute", 60u, "How much money one minute on the timer is worth. Default is 60, meaning spending $1 adds 1 second to the timer. Higher values mean adding less time per dollar.");
             moneyPerSecond = 60f / moneyPerMinute.Value;
             usingTimeToBuy = false;
         }
@@ -142,8 +142,7 @@ namespace TimeIsMoney
             if (!usingTimeToBuy)
             {
                 return;
-            } else
-            {
+            } else if (self.costTypeIndex == CostTypeIndex.Money) {
                 stringBuilder.Append(", " + (int)(moneyPaidAsTime * moneyPerSecond) + "s");
             }
         }
@@ -156,6 +155,14 @@ namespace TimeIsMoney
 
         private void OnPingIndicatorRebuildPing(On.RoR2.UI.PingIndicator.orig_RebuildPing orig, RoR2.UI.PingIndicator self)
         {
+            //if (self.pingTarget
+            //    && self.pingTarget.TryGetComponent<PurchaseInteraction>(out PurchaseInteraction component)
+            //    && component.costType == CostTypeIndex.Money
+            //    && self.pingOwner
+            //    && self.pingOwner.TryGetComponent<CharacterBody>(out CharacterBody component2))
+            //{
+            //    UpdateUsingTimeToBuy(component2, component.cost);
+            //}
             orig(self);
             if (self.pingTargetPurchaseInteraction != null && self.pingOwner.TryGetComponent<CharacterMaster>(out CharacterMaster master))
             {
